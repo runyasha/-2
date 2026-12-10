@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>План 60 → 40</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162033;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #3b82f6;
+      --accent-fg: #ffffff;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-text-size-adjust: 100%;
+    }
+    #app {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 24px;
+    }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .ttl { font-size: 20px; font-weight: 700; }
+    .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .stats { display: flex; gap: 8px; }
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      min-width: 78px;
+      text-align: center;
+    }
+    .stat .k { display: block; font-size: 11px; color: var(--muted); }
+    .stat .v { font-size: 16px; font-weight: 700; }
+
+    .mode, .nav, .cats, .foods, .bar, .srcBtns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mode button { flex: 1; padding: 10px; font-weight: 600; }
+    .hide { display: none !important; }
+
+    button {
+      font: inherit;
+      color: var(--fg);
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:active { transform: scale(0.98); }
+    .mbtn.on, .nav button.on, .cats button.on, button.btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 600;
+    }
+    button.sec {
+      background: var(--card);
+      color: var(--fg);
+      border-color: var(--border);
+      font-weight: 500;
+    }
+    button.danger {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    .pill.ok { border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; }
+    .pill.warn { border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+
+    /* Конструктор меню */
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1.5px solid var(--accent);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .panel.on { display: block; }
+    .phRow {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .ph { font-weight: 700; font-size: 15px; }
+    .arrows { display: flex; gap: 6px; flex-shrink: 0; }
+    .arrows button { padding: 6px 12px; font-weight: 700; }
+
+    .foods { margin-top: 8px; }
+    .foods button { font-size: 13px; padding: 7px 10px; }
+    .foods button span { color: var(--muted); font-size: 12px; }
+
+    .tplRow {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 10px 0 8px;
+    }
+    .fb {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+
+    .tray {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ti {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .ti button {
+      padding: 2px 9px;
+      font-size: 15px;
+      border-radius: 8px;
+      color: #fca5a5;
+    }
+
+    .tot {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+    .good { color: var(--ok); }
+    .bad { color: #f87171; }
+
+    /* Лента карточек дней */
+    .cardsList {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .phaseHeader {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 4px;
+    }
+    .phaseHeader .pt {
+      font-weight: 700;
+      font-size: 15px;
+      color: #bfdbfe;
+    }
+    .phaseHeader .pm {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .dayCard {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .dayCard.activeCard {
+      border-color: var(--accent);
+    }
+    .dcTop {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .dcTitle {
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .dcDate {
+      font-size: 12.5px;
+      color: var(--muted);
+      background: var(--card-2);
+      padding: 3px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .dcGrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .field input {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font: inherit;
+      font-size: 15px;
+    }
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Переключатели Вода / Соль / Тренировка */
+    .toggles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .tglBtn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tglBtn.on {
+      background: var(--ok-bg);
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    /* Кнопка меню в карточке */
+    .menuBtn {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      text-align: left;
+    }
+    .menuBtn.has {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: var(--accent);
+      color: #bfdbfe;
+    }
+    .menuPreview {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: -6px;
+      padding: 0 2px;
+    }
+
+    .srcPanel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .srcPanel.on { display: block; }
+    .srcHead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .srcNote { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+    textarea#srcTa {
+      width: 100%;
+      height: 150px;
+      background: var(--card-2);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      margin-bottom: 8px;
+    }
+    .srcMsg { font-size: 12.5px; margin-top: 8px; color: var(--muted); }
+    .srcMsg.ok { color: #86efac; }
+    .hint { font-size: 12px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="head">
+    <div>
+      <div class="ttl">План 60 → 40</div>
+      <div class="sub" id="subline">Режим одного дня</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="k">Сейчас</span><span class="v" id="sW">60.3</span></div>
+      <div class="stat"><span class="k">Осталось</span><span class="v" id="sR">20.3</span></div>
+    </div>
+  </div>
+
+  <div class="mode">
+    <button class="mbtn on" id="mToday">Сегодня</button>
+    <button class="mbtn" id="mAll">Весь план</button>
+  </div>
+
+  <div class="pill" id="pill">Внеси первый вес — статус появится</div>
+  <div class="nav hide" id="nav"></div>
+
+  <!-- Карточки дней -->
+  <div class="cardsList" id="cardsList"></div>
+
+  <!-- Конструктор блюд для выбранного дня -->
+  <div class="panel on" id="panel">
+    <div class="phRow">
+      <div class="ph" id="ph"></div>
+      <div class="arrows">
+        <button id="prevD" title="Предыдущий день">←</button>
+        <button id="nextD" title="Следующий день">→</button>
+      </div>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="foods" id="foods"></div>
+    <div class="tplRow" id="tplRow"></div>
+    <div class="tray" id="tray"></div>
+    <div class="tot" id="tot"></div>
+  </div>
+
+  <div class="bar">
+    <button class="btn" id="bFile">Получить файл</button>
+    <button class="btn sec" id="bCsv">CSV</button>
+    <button class="btn sec" id="bJson">Бэкап</button>
+    <button class="btn sec" id="bImp">Импорт</button>
+    <button class="btn sec" id="bPrint">Печать</button>
+    <button class="btn sec danger" id="bReset">Сброс</button>
+    <input type="file" id="file" accept=".json" hidden>
+  </div>
+
+  <div class="srcPanel" id="srcPanel">
+    <div class="srcHead">
+      <b>Исходник страницы</b>
+      <button id="bClose">закрыть</button>
+    </div>
+    <div class="srcNote">Нажми «Копировать», вставь в файл <code>index.html</code> в репозитории на GitHub и сделай Commit.</div>
+    <textarea id="srcTa" readonly spellcheck="false"></textarea>
+    <div class="srcBtns">
+      <button class="btn" id="bCopy">Копировать</button>
+      <button class="btn sec" id="bDl">Скачать index.html</button>
+    </div>
+    <div class="srcMsg" id="srcMsg"></div>
+  </div>
+
+  <div class="hint">Все изменения сохраняются автоматически в браузере. Используй «Бэкап» для переноса данных на другое устройство.</div>
+</div>
+
+<script>
+(function(){
+  var KEY = 'lp_full_v1';
+  var START = new Date(2026, 11, 10);
+  var P = [
+    {id:'a',t:'Дни 1–14 · экстремальный протокол',n:14,kLo:850,kHi:1000,pLo:110,pHi:130,wLo:45,wHi:48,m:'Углеводы до 20 г. Соль 4–5 г, вода 2,5–3 л. День 14 — сушка водой.',tpl:[[['ew',6],['egg',1],['spin',1],['oil',1],['chick200',1],['cuc',1],['cott150',1],['cod150',1],['zuc',1]],[['cott200',1],['iso30',1],['cuc',1],['turk150',1],['cab',1],['ew',5],['rad',1],['shrimp150',1],['spin',1],['oil',1]]]},
+    {id:'b',t:'Недели 1–2 · закрепление',n:14,kLo:1300,kHi:1400,pLo:100,pHi:115,wLo:44.5,wHi:46.5,m:'Возврат воды и гликогена. Вес может подрасти 3–4 дня.',tpl:[[['oats',1],['cott150',1],['ber',1],['chick150',1],['veg',1],['rice',1],['oil',1],['iso30',1],['app',1],['cod150',1],['veg',1]],[['egg',3],['spin',1],['bread',1],['turk150',1],['buck',1],['oil',1],['cott200',1],['pear',1],['shrimp150',1],['veg',1]]]},
+    {id:'c',t:'Недели 3–6 · дефицит',n:28,kLo:950,kHi:1000,pLo:105,pHi:120,wLo:43,wHi:45,m:'Ротация A–E. Недели 5–6: 1 рефид в неделю.',tpl:[[['ew',6],['egg',1],['spin',1],['oil',1],['chick150',1],['veg',1],['cott150',1],['cuc',1],['cod150',1],['veg',1]],[['cott200',1],['ber',1],['turk150',1],['veg',1],['iso30',1],['shrimp150',1],['veg',1],['avo',1]]]},
+    {id:'d',t:'Недели 7–10 · дефицит',n:28,kLo:850,kHi:900,pLo:100,pHi:115,wLo:41,wHi:43,m:'Один рефид в неделю, обязательно.',tpl:[[['ew',5],['egg',1],['spin',1],['chick150',1],['veg',1],['cott150',1],['cuc',1],['cod150',1],['veg',1]],[['cott200',1],['ber',1],['turk150',1],['veg',1],['iso20',1],['shrimp150',1],['veg',1]]]},
+    {id:'e',t:'Недели 11–16 · дефицит',n:42,kLo:750,kHi:800,pLo:95,pHi:110,wLo:39.5,wHi:41.5,m:'Два рефида в неделю. Ниже 750 не опускаться.',tpl:[[['ew',5],['spin',1],['cod150',1],['veg',1],['cott150',1],['shrimp100',1],['veg',1]],[['cott150',1],['cuc',1],['chick150',1],['veg',1],['iso20',1],['cod150',1],['veg',1]]]},
+    {id:'f',t:'Обратная диета · 4 недели',n:28,kLo:900,kHi:1200,pLo:95,pHi:110,wLo:39.5,wHi:41.5,m:'+50 ккал в неделю: 900 → 1000 → 1100 → 1200.',tpl:[[['oats',1],['cott150',1],['ber',1],['chick150',1],['rice',1],['veg',1],['iso20',1],['cod150',1],['pot',1],['veg',1]]]},
+    {id:'g',t:'Поддержание 40 · коридор 39,5–41',n:56,kLo:1400,kHi:1550,pLo:90,pHi:105,wLo:39.5,wHi:41,m:'Ниже 39,5 — +100 ккал. Выше 41 — −100. Внутри — не трогать. 1 рефид 1700–1800 в неделю.',tpl:[[['oats',1],['cott150',1],['ber',1],['chick150',1],['rice',1],['veg',1],['iso30',1],['app',1],['cod150',1],['pot',1],['veg',1]],[['egg',3],['bread',1],['cuc',1],['turk150',1],['buck',1],['veg',1],['cott200',1],['pear',1],['shrimp150',1],['veg',1],['oil',1]]]}
+  ];
+  var F = {
+    'Курица': [['chick150','курица 150 г',165,34],['chick200','курица 200 г',220,46],['turk150','индейка 150 г',180,33]],
+    'Рыба': [['cod150','треска 150 г',123,27],['cod200','треска 200 г',164,36],['mint','минтай 150 г',108,26],['sud','судак 150 г',126,28],['tun','тунец в воде 100 г',100,23]],
+    'Море': [['shrimp100','креветки 100 г',90,18],['shrimp150','креветки 150 г',135,27]],
+    'Молочное и яйца': [['cott150','творог 2% 150 г',120,24],['cott200','творог 2% 200 г',160,32],['skyr','скир 150 г',90,16],['egg','яйцо целое',78,6],['ew','яичный белок',17,4],['iso20','изолят 20 г',74,16],['iso30','изолят 30 г',110,24]],
+    'Овощи': [['cuc','огурец 200 г',30,1],['veg','овощной салат 250 г',45,2],['spin','шпинат 100 г',23,3],['zuc','цукини 200 г',40,2],['cab','квашеная капуста 200 г',40,2],['rad','редис 100 г',20,1],['cel','сельдерей 100 г',13,1]],
+    'Углеводы': [['oats','овсянка 40 г сухая',150,5],['rice','рис готовый 150 г',170,4],['buck','гречка готовая 200 г',220,8],['pot','картофель 200 г',172,4],['quinoa','киноа 150 г',180,7],['bread','хлеб цельнозерновой',70,3],['ber','ягоды 100 г',45,1],['app','яблоко 120 г',60,1],['pear','груша 130 г',70,1],['ban','банан 100 г',90,1]],
+    'Жиры': [['oil','оливковое масло 1 ч.л.',45,0],['avo','авокадо 30 г',48,1]]
+  };
+  var IDX = {};
+  Object.keys(F).forEach(function(c){ F[c].forEach(function(f){ IDX[f[0]] = f; }); });
+
+  var st = load(), sel = null, cat = 'Курица', mode = 'today';
+
+  function load(){
+    try { var r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch(e){}
+    return {d:{}, v:1};
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){}
+  }
+  function rec(i){
+    if (!st.d[i]) st.d[i] = {w:'', it:[], wa:false, sa:false, st:'', tr:false, nt:''};
+    return st.d[i];
+  }
+
+  var DAYS = [];
+  P.forEach(function(p, pi){ for (var k = 0; k < p.n; k++) DAYS.push({p:pi, n:k+1}); });
+
+  function phaseOf(i){ return P[DAYS[i].p]; }
+  function todayIdx(){
+    var t = new Date();
+    var a = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    var i = Math.floor((a - START) / 86400000);
+    return Math.max(0, Math.min(DAYS.length - 1, i));
+  }
+  function fmtDate(i){
+    var dt = new Date(START);
+    dt.setDate(dt.getDate() + i);
+    var dd = String(dt.getDate()).padStart(2, '0');
+    var mm = String(dt.getMonth() + 1).padStart(2, '0');
+    return dd + '.' + mm;
+  }
+
+  function calcMacros(it){
+    var kcal = 0, pr = 0;
+    (it || []).forEach(function(x){
+      var f = IDX[x[0]];
+      if (f) { kcal += f[2] * x[1]; pr += f[3] * x[1]; }
+    });
+    return {kcal: kcal, pr: Math.round(pr)};
+  }
+
+  function render(){
+    var nav = document.getElementById('nav');
+    nav.innerHTML = '';
+    P.forEach(function(p, pi){
+      var b = document.createElement('button');
+      b.textContent = p.t.split('·')[0].trim();
+      b.onclick = function(){
+        mode = 'all';
+        setMode();
+        var el = document.getElementById('s' + pi);
+        if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+      };
+      nav.appendChild(b);
+    });
+    nav.className = 'nav' + (mode === 'today' ? ' hide' : '');
+
+    document.getElementById('mToday').className = 'mbtn' + (mode === 'today' ? ' on' : '');
+    document.getElementById('mAll').className = 'mbtn' + (mode === 'all' ? ' on' : '');
+    document.getElementById('subline').textContent = mode === 'today' ? 'Режим одного дня' : 'Весь план · 210 дней';
+
+    if (sel == null) sel = todayIdx();
+    var list = mode === 'today' ? [sel] : DAYS.map(function(_, i){ return i; });
+    var box = document.getElementById('cardsList');
+    box.innerHTML = '';
+
+    list.forEach(function(i){
+      var d = DAYS[i];
+      var p = P[d.p];
+      if (d.n === 1 || i === 0) {
+        var ph = document.createElement('div');
+        ph.className = 'phaseHeader';
+        ph.id = 's' + d.p;
+        ph.innerHTML =
+          '<div class="pt">' + p.t + '</div>' +
+          '<div class="pm">' + p.kLo + '–' + p.kHi + ' ккал · ' + p.pLo + '–' + p.pHi + ' г белка · цель ' + p.wLo + '–' + p.wHi + ' кг · ' + p.m + '</div>';
+        box.appendChild(ph);
+      }
+
+      var c = rec(i);
+      var it = c.it || [];
+      var m = calcMacros(it);
+      var menuSummary = it.length
+        ? it.map(function(x){ var f = IDX[x[0]]; return f ? f[1] + (x[1] > 1 ? ' ×' + x[1] : '') : ''; }).filter(Boolean).join(', ')
+        : '';
+
+      var card = document.createElement('div');
+      card.className = 'dayCard' + (i === sel ? ' activeCard' : '');
+      card.id = 'card-' + i;
+      card.innerHTML =
+        '<div class="dcTop">' +
+          '<div class="dcTitle">День ' + d.n + ' <span style="color:var(--muted);font-weight:400;font-size:13px">(общий #' + (i + 1) + ')</span></div>' +
+          '<div class="dcDate">' + fmtDate(i) + '</div>' +
+        '</div>' +
+
+        '<div class="dcGrid">' +
+          '<div class="field">' +
+            '<label>Вес (кг)</label>' +
+            '<input type="number" step="0.1" inputmode="decimal" placeholder="60.0" value="' + (c.w || '') + '" data-f="w" data-i="' + i + '">' +
+          '</div>' +
+          '<div class="field">' +
+            '<label>Шаги</label>' +
+            '<input type="number" step="500" inputmode="numeric" placeholder="10000" value="' + (c.st || '') + '" data-f="st" data-i="' + i + '">' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="toggles">' +
+          '<button type="button" class="tglBtn' + (c.wa ? ' on' : '') + '" data-tgl="wa" data-i="' + i + '">' + (c.wa ? '✓ ' : '') + 'Вода</button>' +
+          '<button type="button" class="tglBtn' + (c.sa ? ' on' : '') + '" data-tgl="sa" data-i="' + i + '">' + (c.sa ? '✓ ' : '') + 'Соль</button>' +
+          '<button type="button" class="tglBtn' + (c.tr ? ' on' : '') + '" data-tgl="tr" data-i="' + i + '">' + (c.tr ? '✓ ' : '') + 'Тренировка</button>' +
+        '</div>' +
+
+        '<button type="button" class="menuBtn' + (it.length ? ' has' : '') + '" data-b="' + i + '">' +
+          '<span>' + (it.length ? 'Меню: ' + m.kcal + ' ккал · ' + m.pr + ' г белка' : 'Собрать меню дня') + '</span>' +
+          '<span>' + (it.length ? 'изменить →' : '+ добавить') + '</span>' +
+        '</button>' +
+        (menuSummary ? '<div class="menuPreview" data-prev="' + i + '">' + menuSummary + '</div>' : '<div class="menuPreview hide" data-prev="' + i + '"></div>') +
+
+        '<div class="field">' +
+          '<label>Заметка за день</label>' +
+          '<input type="text" placeholder="Самочувствие, сон, комментарии..." value="' + (c.nt || '').replace(/"/g, '&quot;') + '" data-f="nt" data-i="' + i + '">' +
+        '</div>';
+
+      box.appendChild(card);
+    });
+
+    box.onchange = onInput;
+    box.oninput = onInput;
+    box.onclick = onCardClick;
+
+    document.getElementById('panel').className = 'panel on';
+    drawPanel();
+    stats();
+  }
+
+  function setMode(){
+    render();
+  }
+
+  function onInput(e){
+    var el = e.target;
+    var f = el.dataset.f;
+    if (!f) return;
+    var i = +el.dataset.i;
+    var c = rec(i);
+    c[f] = el.value;
+    save();
+    if (f === 'w') stats();
+  }
+
+  function onCardClick(e){
+    var tgl = e.target.closest('[data-tgl]');
+    if (tgl) {
+      var i = +tgl.dataset.i;
+      var k = tgl.dataset.tgl;
+      var c = rec(i);
+      c[k] = !c[k];
+      save();
+      tgl.className = 'tglBtn' + (c[k] ? ' on' : '');
+      var labels = {wa: 'Вода', sa: 'Соль', tr: 'Тренировка'};
+      tgl.textContent = (c[k] ? '✓ ' : '') + labels[k];
+      return;
+    }
+    var b = e.target.closest('[data-b]');
+    if (b) {
+      openPanel(+b.dataset.b);
+    }
+  }
+
+  function openPanel(i){
+    sel = i;
+    document.querySelectorAll('.dayCard').forEach(function(el){ el.classList.remove('activeCard'); });
+    var active = document.getElementById('card-' + i);
+    if (active) active.classList.add('activeCard');
+    var panel = document.getElementById('panel');
+    panel.className = 'panel on';
+    drawPanel();
+    panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+
+  function drawPanel(){
+    if (sel == null) return;
+    var p = phaseOf(sel);
+    document.getElementById('ph').innerHTML =
+      'Меню: День ' + DAYS[sel].n + ' · ' + fmtDate(sel) + ' · ' + p.t +
+      '<div style="font-weight:400;font-size:12px;color:var(--muted);margin-top:3px">Норма ' + p.kLo + '–' + p.kHi + ' ккал, белок от ' + p.pLo + ' г. ' + p.m + '</div>';
+
+    var cats = document.getElementById('cats');
+    cats.innerHTML = '';
+    Object.keys(F).forEach(function(c){
+      var b = document.createElement('button');
+      b.textContent = c;
+      if (c === cat) b.className = 'on';
+      b.onclick = function(){ cat = c; drawPanel(); };
+      cats.appendChild(b);
+    });
+
+    var foods = document.getElementById('foods');
+    foods.innerHTML = '';
+    F[cat].forEach(function(f){
+      var b = document.createElement('button');
+      b.innerHTML = f[1] + ' <span>' + f[2] + ' ккал</span>';
+      b.onclick = function(){ add(sel, f[0]); };
+      foods.appendChild(b);
+    });
+
+    var tplRow = document.getElementById('tplRow');
+    tplRow.innerHTML = '';
+    var c = rec(sel);
+    p.tpl.forEach(function(t, ti){
+      var b = document.createElement('button');
+      b.className = 'fb';
+      b.textContent = 'шаблон ' + (ti + 1);
+      b.onclick = function(){
+        c.it = t.map(function(z){ return [z[0], z[1]]; });
+        save();
+        drawPanel();
+        updateCardMenu(sel);
+      };
+      tplRow.appendChild(b);
+    });
+    var cl = document.createElement('button');
+    cl.className = 'fb';
+    cl.textContent = 'очистить';
+    cl.onclick = function(){
+      c.it = [];
+      save();
+      drawPanel();
+      updateCardMenu(sel);
+    };
+    tplRow.appendChild(cl);
+
+    var it = c.it || [];
+    var tray = document.getElementById('tray');
+    tray.innerHTML = '';
+    if (!it.length) {
+      tray.innerHTML = '<div class="ti" style="color:var(--muted)">Пока пусто. Выбери блюда выше или нажми «шаблон 1».</div>';
+    }
+    it.forEach(function(x, k){
+      var f = IDX[x[0]];
+      if (!f) return;
+      var d = document.createElement('div');
+      d.className = 'ti';
+      d.innerHTML = '<span>' + f[1] + (x[1] > 1 ? ' ×' + x[1] : '') + ' <b>' + (f[2] * x[1]) + ' ккал · ' + (f[3] * x[1]) + ' Б</b></span>';
+      var rm = document.createElement('button');
+      rm.textContent = '×';
+      rm.onclick = function(){
+        it.splice(k, 1);
+        save();
+        drawPanel();
+        updateCardMenu(sel);
+      };
+      d.appendChild(rm);
+      tray.appendChild(d);
+    });
+
+    var m = calcMacros(it);
+    document.getElementById('tot').innerHTML =
+      '<span class="' + (m.kcal > p.kHi ? 'bad' : (m.kcal >= p.kLo ? 'good' : '')) + '">' + m.kcal + ' ккал из ' + p.kLo + '–' + p.kHi + '</span>' +
+      '<span class="' + (m.pr < p.pLo ? 'bad' : 'good') + '">' + m.pr + ' г белка из ' + p.pLo + '</span>';
+  }
+
+  function add(i, id){
+    var c = rec(i);
+    c.it = c.it || [];
+    var e = c.it.find(function(x){ return x[0] === id; });
+    if (e) e[1]++; else c.it.push([id, 1]);
+    save();
+    drawPanel();
+    updateCardMenu(i);
+  }
+
+  function updateCardMenu(i){
+    var c = rec(i);
+    var it = c.it || [];
+    var m = calcMacros(it);
+    var btn = document.querySelector('[data-b="' + i + '"]');
+    if (btn) {
+      btn.className = 'menuBtn' + (it.length ? ' has' : '');
+      btn.innerHTML =
+        '<span>' + (it.length ? 'Меню: ' + m.kcal + ' ккал · ' + m.pr + ' г белка' : 'Собрать меню дня') + '</span>' +
+        '<span>' + (it.length ? 'изменить →' : '+ добавить') + '</span>';
+    }
+    var prev = document.querySelector('[data-prev="' + i + '"]');
+    if (prev) {
+      if (it.length) {
+        prev.textContent = it.map(function(x){ var f = IDX[x[0]]; return f ? f[1] + (x[1] > 1 ? ' ×' + x[1] : '') : ''; }).filter(Boolean).join(', ');
+        prev.classList.remove('hide');
+      } else {
+        prev.textContent = '';
+        prev.classList.add('hide');
+      }
+    }
+    stats();
+  }
+
+  document.getElementById('prevD').onclick = function(){
+    sel = Math.max(0, (sel == null ? todayIdx() : sel) - 1);
+    if (mode === 'today') render(); else openPanel(sel);
+  };
+  document.getElementById('nextD').onclick = function(){
+    sel = Math.min(DAYS.length - 1, (sel == null ? todayIdx() : sel) + 1);
+    if (mode === 'today') render(); else openPanel(sel);
+  };
+  document.getElementById('mToday').onclick = function(){ mode = 'today'; sel = todayIdx(); setMode(); };
+  document.getElementById('mAll').onclick = function(){ mode = 'all'; setMode(); };
+
+  function stats(){
+    var ws = [], last = null, first = null;
+    DAYS.forEach(function(d, i){
+      var w = parseFloat((st.d[i] || {}).w);
+      if (!isNaN(w)) { ws.push(w); if (first == null) first = w; last = w; }
+    });
+    var curW = last != null ? last : 60.3;
+    document.getElementById('sW').textContent = curW.toFixed(1);
+    document.getElementById('sR').textContent = (curW - 40).toFixed(1);
+
+    var cur = sel != null ? DAYS[sel].p : 0, p = P[cur], pill = document.getElementById('pill');
+    if (ws.length < 1) {
+      pill.textContent = 'Внеси первый вес — статус появится';
+      pill.className = 'pill';
+    } else if (ws.length < 4) {
+      pill.textContent = 'Старт зафиксирован: ' + first.toFixed(1) + ' кг. Нужно минимум 4 взвешивания для средней.';
+      pill.className = 'pill';
+    } else {
+      var l7 = ws.slice(-7), a7 = l7.reduce(function(a, b){ return a + b; }, 0) / l7.length;
+      if (a7 > p.wHi) {
+        pill.textContent = 'Средняя ' + a7.toFixed(1) + ' выше коридора фазы на ' + (a7 - p.wHi).toFixed(1) + ' кг — проверь воду, соль, сон, шаги.';
+        pill.className = 'pill warn';
+      } else if (a7 < p.wLo) {
+        pill.textContent = 'Средняя ' + a7.toFixed(1) + ' ниже коридора на ' + (p.wLo - a7).toFixed(1) + ' кг.';
+        pill.className = 'pill ok';
+      } else {
+        pill.textContent = 'Средняя за 7 дней ' + a7.toFixed(1) + ' в коридоре.';
+        pill.className = 'pill ok';
+      }
+    }
+  }
+
+  function buildSource(){
+    return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  }
+
+  document.getElementById('bFile').onclick = function(){
+    var src = buildSource();
+    document.getElementById('srcTa').value = src;
+    document.getElementById('srcPanel').className = 'srcPanel on';
+    document.getElementById('srcMsg').textContent = 'Готово, ' + Math.round(src.length / 1024) + ' КБ.';
+    document.getElementById('srcMsg').className = 'srcMsg';
+    document.getElementById('srcPanel').scrollIntoView({behavior:'smooth', block:'start'});
+  };
+  document.getElementById('bClose').onclick = function(){ document.getElementById('srcPanel').className = 'srcPanel'; };
+  document.getElementById('bCopy').onclick = function(){
+    var ta = document.getElementById('srcTa'), m = document.getElementById('srcMsg');
+    ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    var done = function(){ m.textContent = 'Скопировано.'; m.className = 'srcMsg ok'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(done).catch(function(){
+        try { if (document.execCommand('copy')) done(); } catch(e){}
+      });
+    } else {
+      try { if (document.execCommand('copy')) done(); } catch(e){}
+    }
+  };
+  document.getElementById('bDl').onclick = function(){
+    var src = document.getElementById('srcTa').value || buildSource();
+    dl(src, 'index.html', 'text/html;charset=utf-8');
+  };
+
+  document.getElementById('bPrint').onclick = function(){ window.print(); };
+  document.getElementById('bCsv').onclick = function(){
+    var r = [['день','дата','вес','блюда','ккал','белок','вода','соль','шаги','трен','заметка']];
+    DAYS.forEach(function(d, i){
+      var c = st.d[i]; if (!c) return;
+      var m = calcMacros(c.it);
+      var dt = new Date(START); dt.setDate(dt.getDate() + i);
+      r.push([i+1, dt.toISOString().slice(0,10), c.w||'', (c.it||[]).map(function(x){ var f = IDX[x[0]]; return f ? f[1] + ' x' + x[1] : ''; }).join(', '), m.kcal, m.pr, c.wa?1:0, c.sa?1:0, c.st||'', c.tr?1:0, (c.nt||'').replace(/[;\n]/g,',')]);
+    });
+    dl(r.map(function(x){ return x.join(';'); }).join('\n'), 'plan.csv', 'text/csv');
+  };
+  document.getElementById('bJson').onclick = function(){ dl(JSON.stringify(st), 'plan.json', 'application/json'); };
+  document.getElementById('bImp').onclick = function(){ document.getElementById('file').click(); };
+  document.getElementById('file').onchange = function(e){
+    var f = e.target.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      try { var o = JSON.parse(rd.result); if (o.d) st = o; save(); render(); } catch(x){ alert('Файл не подошёл'); }
+    };
+    rd.readAsText(f);
+  };
+  document.getElementById('bReset').onclick = function(){
+    if (!confirm('Стереть все данные?')) return;
+    st = {d:{}, v:1}; save(); sel = null; render();
+  };
+  function dl(t, n, m){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([t], {type:m}));
+    a.download = n;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+  }
+
+  sel = todayIdx();
+  render();
+})();
+</script>
+</body>
+</html>
